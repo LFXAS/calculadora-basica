@@ -1,0 +1,15 @@
+name: CI
+on:
+  pull_request:
+    branches: [develop, main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Validar el diff
+        run: git diff --check HEAD^1 HEAD
