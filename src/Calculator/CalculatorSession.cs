@@ -30,7 +30,7 @@ public sealed class CalculatorSession(CultureInfo culture)
                 Operation.Divide => (a / b, "÷"),
                 _ => throw new ArgumentOutOfRangeException(nameof(operation))
             };
-            string display = value.ToString(culture);
+            string display = value.ToString("0.############################",culture);
             history.Insert(0, $"{a.ToString(culture)} {symbol} {b.ToString(culture)} = {display}");
             return (true, display);
         }
