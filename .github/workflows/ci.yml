@@ -20,3 +20,5 @@ jobs:
         run: dotnet build src/Calculadora.Desktop/Calculadora.Desktop.csproj --configuration Release
       - name: Comprobar operaciones e historial
         run: dotnet run --project tests/Calculator.Checks --configuration Release
+      - name: Comprobar el selector de temas con Avalonia Headless
+        run: dotnet run --project tests/Calculator.UiChecks --configuration Release
