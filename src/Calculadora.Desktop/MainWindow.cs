@@ -21,13 +21,41 @@ public sealed class MainWindow : Window
 
     public MainWindow()
     {
-        Title = "Calculadora básica · Sprint 03";
+        Title = "Calculadora básica · Sprint 04";
         Width = 390;
         Height = 580;
         MinWidth = 320;
         MinHeight = 440;
         AutomationProperties.SetName(display, "Resultado");
         AutomationProperties.SetName(history, "Historial de operaciones");
+
+        var theme = new ComboBox
+        {
+            ItemsSource = new[] { "Actual", "Alternativo" },
+            SelectedIndex = 0,
+            MinWidth = 128
+        };
+        AutomationProperties.SetName(theme, "Tema");
+        var screen = new Border
+        {
+            CornerRadius = new CornerRadius(10),
+            Padding = new Thickness(12),
+            Child = new StackPanel { Spacing = 3, Children = { expression, display } }
+        };
+        var equals = Key("=", "Calcular", () => session.Evaluate());
+
+        void ApplyTheme()
+        {
+            bool alternative = theme.SelectedIndex == 1;
+            screen.Background = Brush.Parse(alternative ? "#EEE9FF" : "#142630");
+            display.Foreground = Brush.Parse(alternative ? "#241444" : "#E8FCF6");
+            expression.Foreground = Brush.Parse(alternative ? "#543679" : "#A9D9CB");
+            equals.Background = Brush.Parse(alternative ? "#53269B" : "#86DFC7");
+            equals.Foreground = Brush.Parse(alternative ? "#FFFFFF" : "#0E2926");
+        }
+
+        ApplyTheme();
+        theme.SelectionChanged += (_, _) => ApplyTheme();
 
         var keypad = new StackPanel { Spacing = 6 };
         keypad.Children.Add(Row(Key("C","Limpiar",session.Clear), Key("⌫","Borrar una cifra",session.Backspace),
@@ -36,7 +64,7 @@ public sealed class MainWindow : Window
         keypad.Children.Add(Row(Digit('4'),Digit('5'),Digit('6'),Key("−","Restar",()=>session.Select(Operation.Subtract))));
         keypad.Children.Add(Row(Digit('1'),Digit('2'),Digit('3'),Key("+","Sumar",()=>session.Select(Operation.Add))));
         keypad.Children.Add(Row(Key("±","Cambiar signo",session.ToggleSign), Digit('0'),
-            Key(session.DecimalSeparator,"Separador decimal",session.DecimalPoint),Key("=", "Calcular",()=>session.Evaluate(),true)));
+            Key(session.DecimalSeparator,"Separador decimal",session.DecimalPoint),equals));
         keypad.Children.Add(Row(Key("√","Raíz cuadrada",session.SquareRoot)));
 
         Content = new ScrollViewer
@@ -47,23 +75,32 @@ public sealed class MainWindow : Window
                 Spacing = 12,
                 Children =
                 {
-                    new TextBlock { Text = "Calculadora", FontSize = 22, FontWeight = FontWeight.SemiBold },
-                    new Border { CornerRadius = new CornerRadius(10), Padding = new Thickness(12),
-                        Background = Brush.Parse("#142630"),
-                        Child = new StackPanel { Spacing = 3, Children = { expression, display } } },
+                    new WrapPanel
+                    {
+                        Children =
+                        {
+                            new TextBlock { Text = "Calculadora", FontSize = 22, FontWeight = FontWeight.SemiBold,
+                                VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) },
+                            new StackPanel
+                            {
+                                Orientation = Orientation.Horizontal,
+                                Spacing = 8,
+                                Children = { new TextBlock { Text = "Tema", VerticalAlignment = VerticalAlignment.Center }, theme }
+                            }
+                        }
+                    },
+                    screen,
                     message, keypad,
                     new Expander { Header = "Historial", Content = history }
                 }
             }
         };
-        display.Foreground = Brush.Parse("#E8FCF6");
-        expression.Foreground = Brush.Parse("#A9D9CB");
         Refresh();
     }
 
     private Button Digit(char value) => Key(value.ToString(),value.ToString(),()=>session.Digit(value));
 
-    private Button Key(string text,string label,Action command,bool primary=false)
+    private Button Key(string text,string label,Action command)
     {
         var button = new Button
         {
@@ -74,11 +111,6 @@ public sealed class MainWindow : Window
             MinHeight = 42,
             Margin = new Thickness(3,0,3,0)
         };
-        if (primary)
-        {
-            button.Background = Brush.Parse("#86DFC7");
-            button.Foreground = Brush.Parse("#0E2926");
-        }
         AutomationProperties.SetName(button,label);
         button.Click += (_,_) => { command(); Refresh(); };
         return button;
